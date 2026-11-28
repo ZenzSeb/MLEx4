@@ -1,0 +1,229 @@
+\documentclass[hidelinks,10pt]{article}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{bm}
+\pagestyle{fancy}
+\newcommand\norm[1]{\left\lVert#1\right\rVert}
+\usepackage[utf8]{inputenc}
+\usepackage{mathtools}
+\usepackage{parskip}
+\usepackage{dsfont}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+
+\input{../Template/mycommands.tex}
+
+\providecommand{\xx}{\mathbf{x}}
+\providecommand{\XX}{\mathbf{X}}
+\providecommand{\mmu}{\bm{\mu}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+
+\lstset{ %
+    basicstyle=\footnotesize, % the size of the fonts that are used for the code
+}
+
+\hypersetup{colorlinks=false}
+
+% long \texttt{} identifiers cannot be hyphenated -- allow extra stretch instead of overfull lines
+\setlength{\emergencystretch}{3em}
+
+\rhead{\thepage}
+\cfoot{}
+\lfoot{ML for AIE, WS2026/27, Exercise Sheet 04}
+
+\begin{document}
+\title{Machine Learning for Artificial Intelligence Engineering,\\
+Winter Term 2026/27, Exercise Sheet 04\\
+Naive Bayes and $k$-Means: Classifying Penguins.}
+\author{
+    Alexander Mayr \\ \href{mailto:alexander.mayr@tugraz.at}{alexander.mayr@tugraz.at}
+}
+\date{}
+
+\maketitle
+\begin{tabular}{rl}
+    Points to achieve: & 15 Points\\
+    Deadline: & 03.12.2026 23:59 (strict, no late submissions allowed)\\
+    Review Session: & 04.12.2026, in person (see General remarks)\\
+    Hand-in procedure: & Work in pairs (your TeachCenter group). \textbf{Exactly one} team member\\
+    & submits \textbf{all Python files and a report (PDF)} to the TeachCenter.\\
+    & Do not rename the Python files. Do not zip them.\\
+    & Do not upload the \texttt{plots} folder or the data set.\\
+    Generative AI: & Allowed -- but you must be able to explain every part of your solution\\
+    & without it (see General remarks).\\
+    Plagiarism: & If detected, 0 points on the entire exercise sheet for all parties involved.\\
+    & If this happens twice, we will grade the group with\\
+    & ``Ungültig aufgrund von Täuschung''\\
+    Course info: & TeachCenter\\
+\end{tabular}
+
+\vspace*{0.5cm}
+
+\tableofcontents
+
+\pagebreak
+
+\begingroup
+% compact lists so that the general remarks fit on one page
+\setlist[itemize]{itemsep=0.15em, parsep=0pt, topsep=0.3em}
+\section*{General remarks}
+
+Your submission will be graded based on:
+\begin{itemize}
+    \item Correctness (Is your code doing what it should be doing?)
+    \item Your derivations (Show the intermediate steps. Typeset and legible handwritten scans are both fine.)
+    \item The depth of your interpretations (Usually, only a couple of lines are needed.)
+    \item The quality of your plots (Is everything clearly readable/interpretable? Are axes labeled? \dots)
+    \item Your report starts with the \textbf{cover letter} (names and matriculation numbers of both team members, see the introductory practical).
+    \item Your submission must run with Python 3.11 (or newer) and the package versions listed in \texttt{requirements.txt} (e.g., run \texttt{pip install -r requirements.txt} in a fresh Python environment).
+\end{itemize}
+
+Since we run automated tests, it is crucial that you keep the following in mind:
+\begin{itemize}
+    \item \textbf{Do not add any additional \texttt{import} statements} anywhere in the code.
+    \item \textbf{Do not modify the function signatures} of the skeleton functions (i.e., their names and inputs).
+    \item \textbf{Do not change the random seed} and the other constants at the top of \texttt{main.py} and the \texttt{task}\#\texttt{.py} files.
+\end{itemize}
+
+\subsection*{Code Skeleton}
+The code skeleton consists of \texttt{main.py}, \texttt{task1.py}, \texttt{task2.py}, \texttt{task3.py}, \texttt{plotting.py}, \texttt{data\_utils.py}, \texttt{penguins.csv} and \texttt{requirements.txt}. Every section of this sheet has its own file \texttt{task}\#\texttt{.py}, which \texttt{main.py} loads. Fill in all \texttt{TODO}s in \texttt{task1.py}, \texttt{task2.py} and \texttt{task3.py}; the other files do not need to be edited. Run \texttt{python main.py} to run all tasks, or, e.g., \texttt{python main.py 3} to run a single task (Task~2 uses the data of \texttt{task1.py}, Task~3 your functions from \texttt{task1.py} and \texttt{task2.py}). All plots are saved to the folder \texttt{plots}.
+
+\subsection*{Use of Generative AI}
+The use of generative AI (coding assistants, LLMs) is \textbf{explicitly allowed} for this and every other exercise sheet. However, if your group is drawn in the review session, you must be able to \textbf{explain and defend every part of your solution} -- code, derivations and interpretations -- \textbf{without AI assistance}. All tasks on this sheet can be solved with the slides of the lectures on \emph{Naive Bayes} and \emph{Clustering} alone. Write the interpretations in your report yourself: the questions ask for \emph{your} arguments based on \emph{your} results.
+
+At the end of your report, \textbf{include a short paragraph that details your usage of generative AI}: (1) which tool(s) you used, (2) how it helped (e.g., debugging code, explaining a derivation), and (3) its limitations (e.g., generated code or derivations that were wrong and had to be fixed).
+
+\subsection*{Review Session}
+In the review session on 04.12.2026, 3--6 groups are drawn at random from the pool of available groups to present and discuss their solutions. To be in the pool, \textbf{register your attendance} for the review session in the TeachCenter activity \textbf{Attendance}; your group is available if at least one team member is registered. To receive points for all exercise sheets, your group must be available at least twice over the semester. If a group that is available is drawn and does not present, the sheet is graded with 0 points.
+
+\endgroup
+
+\pagebreak
+
+%=====================================================================================================
+\section*{Methods and Libraries}
+\begin{itemize}
+    \item This sheet uses \texttt{NumPy}, \texttt{pandas}, \texttt{scikit-learn} and \texttt{Matplotlib}.
+    \item You use \texttt{GaussianNB} (Task~1) and \texttt{KMeans} (Task~2) of \texttt{scikit-learn}, but compute the log scores of naive Bayes yourself from the fitted parameters. Task~3 uses both methods as you implemented them in Tasks~1 and~2. Every \texttt{TODO} needs only a few lines; the \texttt{TODO}s in the code files contain hints.
+    \item Use \textbf{broadcasting} instead of loops over the examples: e.g., for \texttt{X} of shape $(N, D)$ and \texttt{M} of shape $(K, D)$, \texttt{X[:, None, :] - M[None, :, :]} has shape $(N, K, D)$ and contains the differences of every example to every row of \texttt{M}.
+    \item The class labels and the cluster indices are integers $0, 1, \dots$, i.e., class $c$ of the sheet is index $c$ in the code (we number the clusters $k = 1, \dots, K$ on the sheet, but $0, \dots, K-1$ in the code). The order of the clusters of \texttt{KMeans} is arbitrary.
+\end{itemize}
+
+
+\section{Gaussian Naive Bayes [5 points]}
+
+A \emph{generative} classifier models how the inputs $\xx \in \R^D$ of every class $c$ are distributed and predicts with Bayes' rule:
+\begin{equation}
+    p(y = c \mid \xx) = \frac{p(\xx \mid y = c)\, p(y = c)}{p(\xx)}, \qquad p(\xx) = \sum_{c'} p(\xx \mid y = c')\, p(y = c').
+    \label{eq:bayes}
+\end{equation}
+\emph{Naive Bayes} assumes that the features $x_1, \dots, x_D$ are \emph{conditionally independent} given the class. For continuous features, every feature is modeled with a univariate Gaussian per class:
+\begin{equation}
+    p(\xx \mid y = c) = \prod_{d=1}^{D} \N(x_d;\, \mu_{c,d}, \sigma^2_{c,d}), \qquad \N(x;\, \mu, \sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\!\left(-\frac{(x - \mu)^2}{2\sigma^2}\right).
+    \label{eq:nb}
+\end{equation}
+With the $N_c$ training examples of class $c$ (out of $N$), the maximum likelihood estimates are
+\begin{equation}
+    p(y = c) = \frac{N_c}{N}, \qquad \mu_{c,d} = \frac{1}{N_c}\sum_{i:\, y^{(i)} = c} x^{(i)}_d, \qquad \sigma^2_{c,d} = \frac{1}{N_c}\sum_{i:\, y^{(i)} = c} \left(x^{(i)}_d - \mu_{c,d}\right)^2.
+    \label{eq:nb_mle}
+\end{equation}
+Since $p(\xx)$ does not depend on $c$, the predicted class is the one with the largest \emph{log score} (the logarithm of the joint probability $p(\xx, y = c)$):
+\begin{equation}
+    \hat{y} = \operatorname*{arg\,max}_c \; s_c(\xx), \qquad
+    \begin{aligned}[t]
+        s_c(\xx) = \log p(\xx, y = c) &= \log\big(p(\xx \mid y = c)\, p(y = c)\big)\\
+        &= \log p(y = c) + \sum_{d=1}^{D}\log \N(x_d;\, \mu_{c,d}, \sigma^2_{c,d}).
+    \end{aligned}
+    \label{eq:nb_predict}
+\end{equation}
+
+\textbf{Tasks:}
+\begin{enumerate}
+    \item \textbf{[3 points]} \emph{(Pen and paper.)} A researcher measured the flipper length $x_1$ (in mm) and the body mass $x_2$ (in kg) ($D = 2$) of $N = 6$ penguins of two species:
+    \begin{center}
+    \begin{tabular}{l@{\hspace{2em}}cccccc}
+        \toprule
+        penguin $i$ & 1 & 2 & 3 & 4 & 5 & 6\\
+        \midrule
+        flipper length $x^{(i)}_1$ (mm) & 187 & 190 & 193 & 211 & 217 & 223\\
+        body mass $x^{(i)}_2$ (kg) & 3.4 & 4.0 & 3.7 & 5.0 & 4.4 & 5.6\\
+        species $y^{(i)}$ & Adélie & Adélie & Adélie & Gentoo & Gentoo & Gentoo\\
+        \bottomrule
+    \end{tabular}
+    \end{center}
+    \begin{enumerate}[label=(\alph*), itemsep=0.1em, topsep=0.2em]
+        \item Estimate the priors $p(y = c)$, the means $\mu_{c,d}$ and the variances $\sigma^2_{c,d}$ of both species and both features with Equations~\eqref{eq:nb_mle}.
+        \item A new penguin has a flipper length of $201$\,mm and a body mass of $4.3$\,kg, i.e., $\xx^* = (201, 4.3)$. Compute its log scores $s_{\mathrm{Adelie}}(\xx^*)$ and $s_{\mathrm{Gentoo}}(\xx^*)$ with Equation~\eqref{eq:nb_predict} (two decimals). Report wich species the naive Bayes approach predicts and to which species mean $\xx^*$ is closer for each feature.
+    \end{enumerate}
+
+    \item \textbf{[2 points]} Implement the \texttt{TODO}s in \texttt{task1.py}: \texttt{fit\_naive\_bayes} fits a \texttt{GaussianNB} to the six penguins of Task~1.1, \texttt{log\_scores} computes the log scores of Equation~\eqref{eq:nb_predict} from the fitted parameters of the model, and \texttt{task\_1} computes the posteriors $p(y = c \mid \xx)$. The provided plot shows the predicted species (colored regions), the decision boundary (dashed) and the contour lines of the log scores $s_c(\xx)$ of both species over the flipper length and the body mass. The contour lines are labeled with the number of standard deviations to the mean of the species. Report the printed results, include the provided plot and answer the following questions:
+    \begin{itemize}
+        \item[\textbf{Q1.1}] Use the contour lines of the log scores to explain why the new penguin $\xx^*$ is assigned to Gentoo, although it is closer to the Adélie mean in \emph{both} features. Why are the contour lines ellipses whose axes are parallel to the coordinate axes?
+        \item[\textbf{Q1.2}] Describe the shape of the region in which Adélie is predicted. Why is it bounded, i.e., why is Gentoo predicted far away from both species in \emph{every} direction? Which species does the model predict for the (very small) penguin with $\xx = (155\,\mathrm{mm}, 3.0\,\mathrm{kg})$ (diamond)? Would you trust this prediction?
+        \item[\textbf{Q1.3}] Why is the method called \emph{naive}? Look at the flipper lengths and body masses \emph{within} each species of Task~1.1: is the naive assumption justified for these penguins? Which properties must the data have so that Gaussian naive Bayes works well? 
+    \end{itemize}
+
+\end{enumerate}
+%=====================================================================================================
+\section{$k$-Means Clustering [5 points]}
+
+$k$-means is an \emph{unsupervised} method: it only uses the inputs $\xx^{(1)}, \dots, \xx^{(N)}$, never the labels. It partitions them into $K$ clusters with the centroids $\mmu_1, \dots, \mmu_K \in \R^D$ and minimizes the \emph{inertia}, the sum of the squared distances of all examples to the centroids of their clusters $k^{(i)} \in \{1, \dots, K\}$:
+\begin{equation}
+    J = \sum_{i=1}^{N} \norm{\xx^{(i)} - \mmu_{k^{(i)}}}_2^2.
+    \label{eq:inertia}
+\end{equation}
+Starting from initial centroids, $k$-means (Lloyd's algorithm) alternates two steps until the centroids no longer change:
+\begin{enumerate}[label=\arabic*., itemsep=0.1em, topsep=0.2em]
+    \item \emph{Assignment step:} assign every example to its nearest centroid, $k^{(i)} = \operatorname*{arg\,min}_k \norm{\xx^{(i)} - \mmu_k}_2^2$.
+    \item \emph{Update step:} move every centroid to the mean of the examples assigned to it, $\mmu_k = \frac{1}{N_k}\sum_{i:\, k^{(i)} = k}\xx^{(i)}$.
+\end{enumerate}
+\textbf{$k$-means as a classifier.} The clusters have no species. To classify with $k$-means anyway, we (1) cluster the training examples (without labels), (2) label every cluster with the most frequent class of its training examples (the only step that uses the labels) and (3) predict the class of a new example as the label of the cluster of its nearest centroid.
+
+\textbf{Tasks:}
+\begin{enumerate}
+    \item \textbf{[5 points]} We use the six penguins of Task~1.1 again. Implement the \texttt{TODO}s in \texttt{task2.py}: \texttt{fit\_kmeans} clusters the penguins (flipper length and body mass, $D = 2$) with \texttt{scikit-learn}'s \texttt{KMeans}, \texttt{cluster\_to\_species} labels every cluster with its most frequent species, and \texttt{task\_2} reads the centroid positions from the fitted model and classifies the two new penguins $(155\,\mathrm{mm}, 3.0\,\mathrm{kg})$ (see Q1.2) and $\xx^* = (201\,\mathrm{mm}, 4.3\,\mathrm{kg})$ (see Task~1.1). \texttt{task\_2} does this for $K = 1, 2, 3$ clusters. Report the printed centroids, inertias and predicted species, include the provided plot and answer the following questions:
+    \begin{itemize}
+        \item[\textbf{Q2.1}] Compare the centroids for $K = 2$ with the means $\mu_{c,d}$ of Task~1.1. What do you realise?
+        \item[\textbf{Q2.2}] For $K = 2$, $k$-means and naive Bayes predict different species for the new penguin $\xx^*$. Explain why this happens. 
+        \item[\textbf{Q2.3}] What happens for $K = 1$ and for $K = 3$? Which species is split into two clusters for $K = 3$ and why not the other? 
+    \end{itemize}
+\end{enumerate}
+
+%=====================================================================================================
+\section{Classifying Penguins: Naive Bayes vs.\ $k$-Means [5 points]}
+
+We now compare both methods on the full \emph{Palmer Penguins} data set (Gorman, Williams and Fraser, PLoS ONE, 2014): $N = 342$ penguins of three species from the Palmer Archipelago, Antarctica: $151$ Adélie, $68$ Chinstrap and $123$ Gentoo penguins. Every row of \texttt{penguins.csv} is one penguin with $D = 4$ features:
+\begin{center}
+\footnotesize
+\begin{tabular}{ll@{\hspace{1.5em}}ll}
+    \toprule
+    \texttt{bill\_length\_mm} & length of the bill (mm) & \texttt{flipper\_length\_mm} & length of the flipper (mm)\\
+    \texttt{bill\_depth\_mm} & depth (height) of the bill (mm) & \texttt{body\_mass\_g} & body mass (g)\\
+    \multicolumn{4}{l}{\texttt{species} \hspace{2.4em} Adelie, Chinstrap or Gentoo (target)}\\
+    \bottomrule
+\end{tabular}
+\end{center}
+$N_{\mathrm{train}} = 240$ randomly chosen penguins form the training set, the remaining $102$ penguins the test set. Naive Bayes is trained with the features \emph{and} the species of the training penguins; $k$-means ($K = 3$, one cluster per species) clusters the training penguins without their species and is then used as a classifier as described in Section~2.
+
+\textbf{Tasks:}
+\begin{enumerate}
+    \item \textbf{[5 points]} Implement the \texttt{TODO}s in \texttt{task3.py}: \texttt{naive\_bayes\_classifier} and \texttt{kmeans\_classifier} with your functions from Tasks~1 and~2, the standardization of the features (mean $0$, variance $1$) and the test accuracies in \texttt{task\_3}. \\
+    \texttt{Task\_3} additionally runs both classifiers on the raw (not standardized) features and $k$-means with $K = 2, 3, 4, 6, 10$ clusters. Report all printed test accuracies, include the two provided plots and answer the following questions:
+    \begin{itemize}
+        \item[\textbf{Q3.1}] Which species are more often misclassified by each method and why?
+        \item[\textbf{Q3.2}] Explain the behaviour differences of both methods on the raw data.
+        \item[\textbf{Q3.3}] Which method do you consider the better classifier for the penguins? Argue with the following aspects: (i) the test accuracy, (ii) the assumptions of each method about the classes and features, (iii) the preprocessing and hyper-parameters each method needs.
+        \item[\textbf{Q3.4}] Shrotly describe two practical situation in which you would choose each method over the other. 
+    \end{itemize}
+\end{enumerate}
+
+\end{document}
