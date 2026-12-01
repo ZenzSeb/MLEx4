@@ -1,0 +1,13 @@
+/__pycache__
+/.latex-build
+/Ex04_solver/__pycache__
+/Ex04_solver/plots
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.gz
+MLAIE_Ex03_Report_Grp80.tex
+*.toc
+/plots
+task1penandpaper.tex

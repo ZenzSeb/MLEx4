@@ -25,10 +25,7 @@ def fit_naive_bayes(X: np.ndarray, y: np.ndarray) -> GaussianNB:
 
     Returns the fitted GaussianNB.
     """
-    model = ...  # TODO: create a GaussianNB and fit it to (X, y)
-    # Hint: look at GaussianNB from sklearn.naive_bayes and its fit method.
-    # Hint: GaussianNB adds a tiny variance (var_smoothing) for numerical stability. Use var_smoothing=0 so that the
-    # fitted parameters match Equation (3) exactly.
+    model = GaussianNB(var_smoothing=0).fit(X, y)  # create a GaussianNB and fit it to (X, y)
 
     return model
 
@@ -39,16 +36,17 @@ def log_scores(model: GaussianNB, X: np.ndarray) -> np.ndarray:
 
     Returns an np.ndarray of shape (N, C).
     """
-    priors = ...  # TODO: the class priors p(y = c) of the fitted model, shape (C,)
-    means = ...  # TODO: the means mu_{c,d} of the fitted model, shape (C, D)
-    variances = ...  # TODO: the variances sigma^2_{c,d} of the fitted model, shape (C, D)
-    # Hint: look at the attributes of GaussianNB in the scikit-learn documentation (they end with an underscore).
+    priors = model.class_prior_ # the class priors p(y = c) of the fitted model, shape (C,)
+    means = model.theta_        # the means mu_{c,d} of the fitted model, shape (C, D)
+    variances = model.var_      # the variances sigma^2_{c,d} of the fitted model, shape (C, D)
 
     diff = X[:, None, :] - means[None, :, :]  # x_d - mu_{c,d} of every example, class and feature, shape (N, C, D)
 
-    scores = ...  # TODO: the log scores s_c(x) of Equation (4), shape (N, C)
     # Hint: write down log N(x_d; mu, sigma^2) first. variances (shape (C, D)) broadcasts with diff (shape (N, C, D)).
-    # Hint: look at np.log(..) and np.sum(..). Over which axis do you have to sum?
+    log_N = -0.5 * np.log(2 * np.pi * variances[None,:,:]) - 0.5 * (diff ** 2 / variances[None,:,:])
+
+    # Hint: look at np.log(..) and np.sum(..). Over which axis do you have to sum? -> (N,C,D), sum over D -> axis=2
+    scores = np.log(priors) + np.sum(log_N, axis=2)  # the log scores s_c(x) of Equation (4), shape (N, C)
 
     return scores
 
@@ -73,7 +71,7 @@ def task_1(rng: np.random.Generator) -> None:
     flipper_grid, mass_grid = np.meshgrid(np.linspace(150, 240, 300), np.linspace(1, 6.5, 300))
     grid = np.column_stack([flipper_grid.ravel(), mass_grid.ravel()])  # all (flipper length, mass) pairs, shape (G, 2)
 
-    posteriors = ...  # TODO: the posteriors p(y = c | x) of every penguin on the grid, shape (G, C)
+    posteriors = model.predict_proba(grid)  # the posteriors p(y = c | x) of every penguin on the grid, shape (G, C)
     # Hint: look at the methods of GaussianNB.
 
     # Plot of the decision regions and the log scores over flipper length and body mass for the report
