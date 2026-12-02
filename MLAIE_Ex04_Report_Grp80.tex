@@ -73,8 +73,213 @@
 \end{figure}
 
 \clearpage
+\noindent The necessary functions were implemented in the code skeleton. The priors, means and variances are computed
+and compared to the pen and paper calulations:
+\begin{lstlisting}
+  ========== Task 1 ==========
+  priors p(y = c): [0.5 0.5]
+  means mu_c,d (rows: species, columns: flipper length, body mass):
+  [[190.    3.7]
+  [217.    5. ]]
+  variances sigma^2_c,d (rows: species, columns: flipper length, body mass):
+  [[ 6.    0.06]
+  [24.    0.24]]
+  
+  new penguin x* = (201 mm, 4.3 kg): log scores s_c(x*) = [-15.104  -9.761], predicted species: Gentoo
+  scikit-learn: log scores = [-15.104  -9.761], predicted species: Gentoo
+\end{lstlisting}
+The values are identical to the pen and paper calculation and the output of the scikit-learn library.
+\\ Figure~\ref{fig:naiveBayes} plots the datapoints of the penguin toy dataset
+(and the additional 2 \{new,small\} penguins), the prediction (colored area),
+the decision boundary (black dashed line) and the log-score contour lines.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=1\linewidth]{plots/1_naive_bayes.pdf}
+  \caption{Naive Bayes - predicted species with standard deviations}
+  \label{fig:naiveBayes}
+\end{figure}
+
+\clearpage
+\begin{enumerate}[label=\textbf{Q1.\arabic*:},start=1]
+\item The classification does not compare the raw euclidian distance - it evaluates how likely the
+features are according to their class distribution, taking their variance into account.
+\\Looking at the contour lines in Figure~\ref{fig:naiveBayes} explains why the new penguin is classified
+as "Gentoo", even if its raw euclidean distance is closer to the "Adélie" mean for both features:
+Adélie has much smaller variances, so x* is ~5 standard deviations from its mean, while x* is <4 standard
+deviations from Gentoo's mean. As the smaller standard deviation (or the larger log-score, as seen in the pen and paper computations)
+is the criterion for classification, the model predicts "Gentoo" for the new penguin.
+\\ The contour lines are ellipses with axes parallel to the feature axes because the model treats the two features independently.
+Equation (4) shows the formula for computing the log-scores for the penguin - their scores combine separate contributions 
+(sum) from flipper length and body mass, without mixing the two.
+\item Adélie is predicted inside a bounded (black dashed line), roughly elliptical region around its mean.
+Close to it's mean, its denser distribution gives it a higher score and Adélie is predicted.
+The variance of the Gentoo class is larger than Adélie (e.g. interpret the relative distance between each
+standard deviation countour lines). 
+Gentoo's larger variances make its score decrease more slowly, so Gentoo is predicted even at 
+very large distances, as the model predicts the class using the higher score/lower deviation.
+\\For the small penguin (diamond), the model therefore predicts Gentoo. I would not trust this prediction: the penguin is far outside the 
+range of the training examples, and the result is driven by the model's assumed independent Gaussian distributions 
+and Gentoo's larger variances — not by nearby examples of Gentoo penguins.
+\item The method is called "naive", because it assumes the features are independent given the class.
+\\In case of the flipper lenghts and body mass within a species the independence assumption is likely not correct,
+as larger penguins should also be heavier (mass to height ratio) in general -> correlation/dependency between features!
+\\ Gaussian Naive Bayes tends to work well when, within each class, each feature is approximately 
+normally distributed and the features are conditionally independent or only weakly related. 
+\end{enumerate}
+
+\clearpage
+\section{Task 2: k-Means Clustering}
+\label{sec:KMC}
+\noindent The 6 penguins from task 1 are used again for the k-Means Clustering method. Two penguins are
+then classified by the model (new\_penguind and small\_penguin).
+\\ The method clusters the penguins in \{1,2,3\} clusters and reports the position of their centroids, 
+their assigned penguin species and the inertia (within cluster sum of squares, WCSS):
+
+\begin{lstlisting}
+K = 1: centroids = [[203.5, 4.35]], species of the clusters = ['Adelie'], inertia J = 1186.9
+  new penguin x = (155 mm, 3 kg): cluster 0, predicted species: Adelie
+  new penguin x = (201 mm, 4.3 kg): cluster 0, predicted species: Adelie
+K = 2: centroids = [[217.0, 5.0], [190.0, 3.7]], species of the clusters = ['Gentoo', 'Adelie'], inertia J = 90.9
+  new penguin x = (155 mm, 3 kg): cluster 1, predicted species: Adelie
+  new penguin x = (201 mm, 4.3 kg): cluster 1, predicted species: Adelie
+K = 3: centroids = [[214.0, 4.7], [190.0, 3.7], [223.0, 5.6]], species of the clusters = ['Gentoo', 'Adelie', 'Gentoo'], inertia J = 36.4
+  new penguin x = (155 mm, 3 kg): cluster 1, predicted species: Adelie
+  new penguin x = (201 mm, 4.3 kg): cluster 1, predicted species: Adelie
+\end{lstlisting}
+
+\noindent Figure~\ref{fig:kMeans} plots the datapoints of the penguins, the position of the centroids and
+the decision boundary for the cluster assignment (and with the information cluster<>species also the classification bounadry).
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=1\linewidth]{plots/2_kmeans.pdf}
+  \caption{k-Means - for 1,2,3 clusters}
+  \label{fig:kMeans}
+\end{figure}
+
+\clearpage
+\begin{enumerate}[label=\textbf{Q2.\arabic*:},start=1]
+\item The centroids for K=2 (=number of species) reported to [217.0, 5.0] and [190.0, 3.7].
+Comparing them to the means $\mu_{c,d}$ of Task 1.1 show that the centroids lie on the means of the species.
+\\k-Means is a an unsupervised method, so the labels (species) were not considered during fitting. The centroids
+lie on the mean of the species ONLY IF the number of clusters is equal to number of clusters and
+each cluster contains exactly the data points belonging to one species, which is the case here.
+\item Adélie is predicted inside a bounded (black dashed line), roughly elliptical region around its mean.
+Close to it's mean, its denser distribution gives it a higher score and Adélie is predicted.
+
+K-means assigns x*=(201,4.3) to the nearest centroid using Euclidean distance. 
+It is closer to the Adélie centroid (190,3.7) than to the Gentoo centroid (217,5.0), 
+so k-means predicts Adélie.
+
+Naive Bayes also accounts for how spread out (variance) each species features are. 
+Adélie has much smaller variances, making x* relatively unlikely under its distribution; 
+Gentoo's larger variances make it more likely there. Thus Naive Bayes predicts Gentoo, 
+despite the point being closer to the Adélie mean (see also answer to Q1.1).
+
+\item For (K=1), all penguins are placed in one cluster, whose centroid is the mean of all six points. 
+Since the cluster has three penguins of each species, the species assignment is a tie. Looking at the np.argmax dokumentation regard ties: \textit{In this method, tie-breaking between multiple max elements is so that the first element is returned.}
+\\In the code \texttt{TOY\_SPECIES = ["Adelie", "Gentoo"]} Adélie is indexed at 0, so both new penguins are labeled Adélie.
+\\For (K=3), the Adélie penguins stay together, while the Gentoo penguins are split between two clusters (see Figure~\ref{fig:kMeans}) 
+The Gentoo points are more spread out, so splitting them reduces the WCSS 
+more than splitting the more compact Adélie group. 
+\\Scikit-learn's k-Means++ algorithm runs different 
+initialization values and keeps the best configuration (I am assuming other optimizations as well).
+With this configuration and cluster-split, the best WCSS for the n number of initialization iterations
+was achieved. With a different initial step it could have been possible to do a different
+suboptimal split that splits the Adélie group into two parts.
+\\As the cluster 3 only consists of 1 sample, the centroid overlaps with the sample datapoint.
+\end{enumerate}
+
+\clearpage
+\section{Task 3: Clustering penguins: Naive Bayes vs. k-Means}
+\label{sec:NBvKM}
+\noindent For this tasks the full \textit{Palmer Penguins} dataset is considered. For the training dataset
+240 randomly chosen penguins are extraxted, while the rest is used as the test set.
+\\Naive Bayes uses the features and labels to fit the model, while k-Means method only uses the features 
+of the training penguins.
+\\The naive Bayes (task 1) and k-Means (task 2) methods were used on the (standardized) training set and 
+used to classify the test penguins, the accuracies and missclassifed penguins for both methods were reported to:
+
+\begin{lstlisting}
+  ========== Task 3 ==========
+  240 training penguins, 102 test penguins
+  test accuracy: naive Bayes = 0.961, k-means (K = 3) = 0.941
+  misclassified test penguins: naive Bayes = 4, k-means = 6
+\end{lstlisting}
+
+\noindent ...and visualized in Figure~\ref{fig:Pengu}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=1\linewidth]{plots/3_penguins.pdf}
+  \caption{Penguin classification - naive Bayes vs. k-Means}
+  \label{fig:Pengu}
+\end{figure}
+
+\noindent Additionally the confusion matrices for both methods are plotted in Figure~\ref{fig:confusion}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{plots/3_confusion_matrices.pdf}
+  \caption{Confusion matrices - naive Bayes vs. k-Means}
+  \label{fig:confusion}
+\end{figure}
+
+\vspace{0.5em}
+\noindent The accuracies for the non-standardized features were also computed and reported below.
+Finally the test accuracies for the k-Means (on standardized features) were run for the hyperparameter
+configuration K=\{2,3,4,6,10\} and reported as well.
+\begin{lstlisting}
+  test accuracy on the raw features: naive Bayes = 0.961, k-means = 0.676
+  test accuracy of k-means on the standardized features:
+    K =  2: 0.775
+    K =  3: 0.941
+    K =  4: 0.941
+    K =  6: 0.980
+    K = 10: 0.980
+\end{lstlisting}
+
+\begin{enumerate}[label=\textbf{Q3.\arabic*:},start=1]
+\item Naive Bayes: misclassifies 2 Adélie as Chinstrap and 2 Chinstrap as Adélie.
+\\K-means (K=3): misclassifies 4 Adélie as Chinstrap and 2 Chinstrap as Adélie
+\\Both methods confuse Adélie and Chinstrap because their feature values are closer together (similiar/overlapping bill depth values)
+while Gentoo is more distinct in this test set.
+\item On the raw features, Naive Bayes stays at 0.961 accuracy, while k-means drops to 0.676.
+\\Gaussian Naive Bayes estimates a separate mean and variance for each feature and species, so it meassures
+how "unusual" the measurement is for the species, changing the scale of the features does not change the prediction
+in this case, as the differences are measured relative to the class's spread anyways.
+\\K-means uses Euclidean distances, which are sensitive to scale. 
+On the raw data, body mass in grams has much larger numerical values than bill/flipper measurements 
+in millimetres, so it dominates the distances and the clustering. 
+Standardization puts the features on comparable scales, improving k-means.
+\item For the tested setup with (K=3), I consider Gaussian Naive Bayes the better classifier: it achieves 0.961 test accuracy, compared with 0.941 for k-means, and is less sensitive to feature scaling.
+\\K-Means with a higher K can outperform GNB in terms of accuracy, but requires more preprocessing and a hyperparmeter search beforehand.
+\\In-depth considerations:
+  \begin{enumerate}[label=(\arabic*)]
+    \item \textbf{Test accuracy:} With (K=3), Naive Bayes gets 0.961 accuracy (4 errors), compared with k-means at 0.941 (6 errors). 
+    That is only two penguins difference on this split, so it is not strong evidence that Naive Bayes will always/for other splits perform better.
+    \item \textbf{Assumptions:} Naive Bayes assumes each feature is approximately Gaussian within each species and that features are independent given the species.
+    As discussed in Q1.3, this assumption is most likely not true in case of body weight and size etc.
+    \\K-Means on the other hand does not use labels when fitting, it groups datapoints by distance and assumes those 
+    groups align with species. K-means prefers round, convex clusters of similar size and spread to work well and is sensitive to outliers.
+    \item \textbf{Preprocessing and hyper-parameters:} Naive Bayes estimates class-specific means and variances and is less sensitive to standardization.
+    K-means is sensitive to feature scales, so standardization is required. 
+    It also requires choosing (K) in a hpyerparameter search and selection and depends on proper initialization.
+  \end{enumerate}
+
+\item Choose Gaussian Naive Bayes when labeled examples are available and you need a fast classifier with limited training data and 
+independent or at least weak correlation within the classes can be assumed - e.g. classify blood samples into known blood disease types
+\\Choose k-means when you don't have labels (unsupervised) and want to discover groups in the data - e.g. cluster patients by patterns in blood-test results for study groups
+\end{enumerate}
+
+\clearpage
 \section{Addendum}
 \subsection{Usage of generative AI}
-broadcast numpy
+Generative AI was used in the the form of GitHub Copilot in Visual Studio Code. AI was mostly used to get information on how to properly use the different scikit-learn function, without
+the need to search the documentation on the scikit website and saving time this way and format the LaTeX file for the report.
+\\It was also very helpfull to understand the broadcasting method, as I have not used this functionality before 
+and it was hard to understand for me what happened in the broadcast steps during the assignment.
+\\Limitations were found when asking for pointers on the presented questions (Qx.y), the answers were either too cumbersome
+to interpet or only half correct to my understanding. 
 
 \end{document}
