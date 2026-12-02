@@ -23,11 +23,11 @@ N_CLUSTERS_SWEEP = [2, 3, 4, 6, 10]  # numbers of clusters for Q3.4, do not chan
 def naive_bayes_classifier(X_train: np.ndarray, y_train: np.ndarray, X_test: np.ndarray) -> np.ndarray:
     """Fits your naive Bayes classifier to (X_train, y_train) and returns the predicted classes of X_test (shape
     (N_test,))."""
-    model = ...  # TODO: fit your naive Bayes classifier to the training penguins
     # Hint: use your fit_naive_bayes from task1.py
+    model = fit_naive_bayes(X_train, y_train) # fit your naive Bayes classifier to the training penguins
 
-    y_pred = ...  # TODO: predict the species of the test penguins
     # Hint: look at the methods of GaussianNB.
+    y_pred = model.predict(X_test) # predict the species of the test penguins
 
     return y_pred
 
@@ -35,14 +35,14 @@ def naive_bayes_classifier(X_train: np.ndarray, y_train: np.ndarray, X_test: np.
 def kmeans_classifier(X_train: np.ndarray, y_train: np.ndarray, X_test: np.ndarray, n_clusters: int) -> np.ndarray:
     """Clusters X_train into n_clusters clusters with k-means, labels every cluster with the most frequent species of
     its training penguins and returns the predicted classes of X_test (shape (N_test,))."""
-    model = ...  # TODO: cluster the training penguins (without their species)
     # Hint: use your fit_kmeans from task2.py
+    model = fit_kmeans(X_train, n_clusters)  # cluster the training penguins (without their species)
 
-    mapping = ...  # TODO: the species of every cluster
     # Hint: use your cluster_to_species from task2.py
+    mapping = cluster_to_species(model, y_train, len(SPECIES))  # the species of every cluster
 
-    y_pred = ...  # TODO: the species of the test penguins: the species of the cluster of their nearest centroid
     # Hint: look at the methods of KMeans and index mapping with the result (as in task_2).
+    y_pred = mapping[model.predict(X_test)]  # the species of the test penguins: the species of the cluster of their nearest centroid
 
     return y_pred
 
@@ -55,16 +55,18 @@ def task_3(rng: np.random.Generator) -> None:
     X_train, X_test, y_train, y_test = train_test_split(X, y, N_TRAIN, rng)
     print(f"{len(y_train)} training penguins, {len(y_test)} test penguins")
 
-    X_train_std, X_test_std = ...  # TODO: standardize the training and the test penguins (mean 0, variance 1)
+    scaler = StandardScaler()
     # Hint: StandardScaler from sklearn.preprocessing. Which of the two sets may you use to compute mean and variance?
+    X_train_std = scaler.fit_transform(X_train) # standardize the training and the test penguins (mean 0, variance 1)
+    X_test_std = scaler.transform(X_test)       # fit_transform used on train to avoid data leakage from test set!
 
     y_nb = naive_bayes_classifier(X_train_std, y_train, X_test_std)
     y_km = kmeans_classifier(X_train_std, y_train, X_test_std, N_CLUSTERS)
 
-    acc_nb = ...  # TODO: the test accuracy of naive Bayes
     # Hint: look at accuracy_score from sklearn.metrics
+    acc_nb = accuracy_score(y_test,y_nb)  # the test accuracy of naive Bayes
 
-    acc_km = ...  # TODO: the test accuracy of k-means
+    acc_km = accuracy_score(y_test,y_km)  # the test accuracy of k-means
 
     print(f"\ntest accuracy: naive Bayes = {acc_nb:.3f}, k-means (K = {N_CLUSTERS}) = {acc_km:.3f}")
     print(f"misclassified test penguins: naive Bayes = {np.sum(y_nb != y_test)}, k-means = {np.sum(y_km != y_test)}")

@@ -21,9 +21,9 @@ def fit_kmeans(X: np.ndarray, n_clusters: int) -> KMeans:
 
     Returns the fitted KMeans.
     """
-    model = ...  # TODO: create a KMeans with n_clusters clusters and fit it to X
+    
+    model = KMeans(n_clusters=n_clusters, n_init=10, random_state=0).fit(X)  # create a KMeans with n_clusters clusters and fit it to X
     # Hint: look at KMeans from sklearn.cluster and its fit method. Use n_init=10 and random_state=0.
-    # Note that fit only gets X: k-means never sees the labels.
 
     return model
 
@@ -37,10 +37,9 @@ def cluster_to_species(model: KMeans, y: np.ndarray, n_classes: int) -> np.ndarr
     mapping = np.zeros(model.n_clusters, dtype=int)
 
     for k in range(model.n_clusters):
-
-        mapping[k] = ...  # TODO: the most frequent class of the training examples in cluster k
+        # the most frequent class of the training examples in cluster k
         # Hint: model.labels_ contains the cluster of every training example. Look at np.bincount(.., minlength=..)
-        # and np.argmax(..)
+        mapping[k] = np.argmax(np.bincount(y[model.labels_ == k], minlength=n_classes))  # argmax: Returns the indices of the maximum values along an axis.
 
     return mapping
 
@@ -52,16 +51,17 @@ def task_2(rng: np.random.Generator) -> None:
 
         model = fit_kmeans(X_TOY, K)
 
-        centroids = ...  # TODO: the centroid positions of the fitted model, shape (K, D)
         # Hint: look at the attributes of KMeans in the scikit-learn documentation (they end with an underscore).
+        centroids = model.cluster_centers_ # the centroid positions of the fitted model, shape (K, D)
 
         mapping = cluster_to_species(model, Y_TOY, len(TOY_SPECIES))
-
-        clusters_new = ...  # TODO: the clusters of the new penguins X_NEW_KMEANS, shape (2,)
+        
         # Hint: look at the methods of KMeans.
+        clusters_new = model.predict(X_NEW_KMEANS)  # the clusters of the new penguins X_NEW_KMEANS, shape (2,)
 
-        species_new = ...  # TODO: the predicted species of the new penguins: the species of their clusters
+        species_new = mapping[clusters_new]  #  the predicted species of the new penguins: the species of their clusters
         # Hint: index mapping with clusters_new.
+        # e.g mapping = [1, 0, 2] und clusters_new = [2, 0] -> species_new = [2, 1].
 
         print(f"K = {K}: centroids = {centroids.round(2).tolist()}, species of the clusters = "
               f"{[TOY_SPECIES[c] for c in mapping]}, inertia J = {model.inertia_:.1f}")
